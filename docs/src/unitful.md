@@ -7,8 +7,8 @@ values of a document as quantities, for scripting, and as building blocks for th
 conversions of brewing software built on BeerJSON.jl. It has no working types, internal
 units or calculations: those belong in the brewing software.
 
-UnitfulBrewing is not registered yet. This version of BeerJSON.jl needs UnitfulBrewing 0.1:
-install it with `Pkg.add(url = "https://github.com/JuliaBrewing/UnitfulBrewing.jl", rev = "v0.1.0")`.
+UnitfulBrewing is not registered yet. This version of BeerJSON.jl needs UnitfulBrewing 0.2:
+install it with `Pkg.add(url = "https://github.com/JuliaBrewing/UnitfulBrewing.jl", rev = "v0.2.0")`.
 
 ```@example unitful
 using BeerJSON

@@ -15,7 +15,7 @@ rev = "e23f21cb5333541cde52c2dd8302e5560e2cf22a"
 url = "https://github.com/rmsrosa/JSONSchema2Types.jl"
 
 [sources.UnitfulBrewing]
-rev = "v0.1.0"
+rev = "v0.2.0"
 url = "https://github.com/JuliaBrewing/UnitfulBrewing.jl"
 
 [compat]
