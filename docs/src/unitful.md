@@ -7,8 +7,8 @@ values of a document as quantities, for scripting, and as building blocks for th
 conversions of brewing software built on BeerJSON.jl. It has no working types, internal
 units or calculations: those belong in the brewing software.
 
-UnitfulBrewing is not registered yet. This version of BeerJSON.jl needs UnitfulBrewing 0.1:
-install it with `Pkg.add(url = "https://github.com/JuliaBrewing/UnitfulBrewing.jl", rev = "v0.1.0")`.
+UnitfulBrewing is not registered yet. This version of BeerJSON.jl needs UnitfulBrewing 0.2:
+install it with `Pkg.add(url = "https://github.com/JuliaBrewing/UnitfulBrewing.jl", rev = "v0.2.0")`.
 
 ```@example unitful
 using BeerJSON
@@ -116,11 +116,17 @@ ConcentrationType(150u"mg/L"; unit = "ppm")
 ```
 
 Carbonation in volumes of CO₂ per volume of beer and in g/l is converted with
-`CarbonationDensity()`, which takes 1 vols as 1.977 g/l (the density of CO₂ at 0 °C and
-1 atm):
+`CarbonationDensity()`, which takes 1 volsCO2 as 1.977 g/l (the density of CO₂ at 0 °C and
+1 atm). BeerJSON's unit `"vols"` is volumes of CO₂, which is UnitfulBrewing's `volsCO2`
+(also `volsCO₂`); UnitfulBrewing's `vols`, volumes of any gas, is not accepted for a
+`CarbonationType`:
 
 ```@example unitful
-CarbonationType(2.5u"vols"; unit = "g/l")
+CarbonationType(2.5u"volsCO2"; unit = "g/l")
+```
+
+```@example unitful
+quantity(CarbonationType(unit = "vols", value = 2.5))
 ```
 
 Colors in EBC are proportional to SRM, and degrees Lovibond are affine in SRM, so these are

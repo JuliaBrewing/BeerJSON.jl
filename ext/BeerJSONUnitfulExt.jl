@@ -37,7 +37,8 @@ The Unitful units of a unit enumeration of BeerJSON:
   different dimensions (e.g. specific gravity and degrees Plato), or `nothing`;
 - `dimensionless`: for scales whose units are dimensionless, the only dimensionless units
   accepted (e.g. `sg` and `gu` for gravity, so that a percentage or a plain ratio is not
-  taken as a specific gravity), or `nothing` to accept any.
+  taken as a specific gravity), or `nothing` to accept any;
+- `hint`: a note added to the error when a quantity can't be converted, or `""`.
 """
 struct UnitTable
     units::Dict{String, Any}
@@ -45,12 +46,14 @@ struct UnitTable
     default::String
     equivalence::Any
     dimensionless::Union{Nothing, Vector{Any}}
+    hint::String
 end
 
 UnitTable(units, default; unsupported = Dict{String, String}(), equivalence = nothing,
-          dimensionless = nothing) =
+          dimensionless = nothing, hint = "") =
     UnitTable(Dict{String, Any}(units), Dict{String, String}(unsupported), default,
-              equivalence, dimensionless === nothing ? nothing : collect(Any, dimensionless))
+              equivalence, dimensionless === nothing ? nothing : collect(Any, dimensionless),
+              hint)
 
 # The tables, one per unit enumeration of the schema, with the unit strings of the
 # enumerations (`BeerJSONTypes._enumvalues(VolumeUnitType)`, ...). The tests check that
@@ -82,10 +85,12 @@ const TABLES = Dict{DataType, UnitTable}(
         "ppm";
         equivalence = UB.DensityConcentration()),
     BitternessUnitType => UnitTable(["IBUs" => UB.IBU], "IBUs"),
+    # "vols" are volumes of CO₂: UnitfulBrewing's `volsCO2`, not its `vols` of any gas
     CarbonationUnitType => UnitTable(
-        ["vols" => UB.vols, "g/l" => u"g/L"],
+        ["vols" => UB.volsCO2, "g/l" => u"g/L"],
         "g/l";
-        equivalence = UB.CarbonationDensity()),
+        equivalence = UB.CarbonationDensity(),
+        hint = "the BeerJSON unit \"vols\" is volumes of CO₂, UnitfulBrewing's `volsCO2`"),
     PercentUnitType => UnitTable(["%" => u"percent"], "%"),
     AcidityUnitType => UnitTable(["pH" => UB.pH⁺], "pH"),
     # "Cal" is the calorie of the specific heat of water, 1 Cal/(g C), as for "BTU/(lb F)",
@@ -177,13 +182,23 @@ function _convert(t::UnitTable, target, q, eq, s, U)
         end
         return ustrip(target, q)
     elseif eq !== nothing
-        return ustrip(target, uconvert(target, q, eq))
+        try
+            return ustrip(target, uconvert(target, q, eq))
+        catch e
+            e isa ArgumentError || rethrow()
+            throw(ArgumentError("a quantity in `$(unit(q))` can't be written in the BeerJSON " *
+                                "unit $(repr(s)) of `$(nameof(U))` (`$target`): " *
+                                rstrip(e.msg, '.') * _hint(t)))
+        end
     else
         throw(ArgumentError("a quantity in `$(unit(q))` can't be written in the BeerJSON " *
                             "unit $(repr(s)) of `$(nameof(U))` (`$target`): their " *
-                            "dimensions differ and there is no equivalence between them"))
+                            "dimensions differ and there is no equivalence between them" *
+                            _hint(t)))
     end
 end
+
+_hint(t::UnitTable) = isempty(t.hint) ? "" : " (" * t.hint * ")"
 
 # `TimeType` stores integers: accept values that are integers up to rounding errors
 function _value(::Type{S}, v, s) where {S <: TimeType}

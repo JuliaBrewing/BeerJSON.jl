@@ -150,12 +150,20 @@ end
     @test_throws ArgumentError ConcentrationType(1u"g"; unit = "ppm")
     # others
     @test conv(CarbonationType, 5u"g/L", "g/l") ≈ 5
-    # carbonation: volumes of CO₂ and g/l by an equivalence
-    @test conv(CarbonationType, 2.5u"vols", "g/l") ≈ 2.5 * 1.977
+    # carbonation: volumes of CO₂ (BeerJSON's "vols", UnitfulBrewing's `volsCO2`) and g/l by
+    # an equivalence
+    @test conv(CarbonationType, 2.5u"volsCO2", "g/l") ≈ 2.5 * 1.977
     @test conv(CarbonationType, 4.9425u"g/L", "vols") ≈ 2.5
-    @test conv(CarbonationType, 2.5u"vols", "g/l") ≈ ustrip(u"g/L", uconvert(u"g/L", 2.5u"vols", CarbonationDensity()))
-    @test CarbonationType(2.5u"vols") == CarbonationType(unit = "vols", value = 2.5)
-    @test_throws ArgumentError CarbonationType(2.5u"vols"; unit = "g/l", equivalence = nothing)
+    @test conv(CarbonationType, 2.5u"volsCO2", "g/l") ≈ ustrip(u"g/L", uconvert(u"g/L", 2.5u"volsCO2", CarbonationDensity()))
+    @test CarbonationType(2.5u"volsCO2") == CarbonationType(unit = "vols", value = 2.5)
+    @test CarbonationType(2.5u"volsCO₂") == CarbonationType(unit = "vols", value = 2.5)
+    @test_throws ArgumentError CarbonationType(2.5u"volsCO2"; unit = "g/l", equivalence = nothing)
+    @test unitful_unit(CarbonationUnitType("vols")) === u"volsCO2"
+    @test quantity(CarbonationType(unit = "vols", value = 2.5)) === 2.5u"volsCO2"
+    # UnitfulBrewing's `vols`, volumes of any gas, are not taken as volumes of CO₂
+    @test_throws "UnitfulBrewing's `volsCO2`" CarbonationType(2.5u"vols")
+    @test_throws "UnitfulBrewing's `volsCO2`" CarbonationType(2.5u"vols"; unit = "vols")
+    @test_throws "UnitfulBrewing's `volsCO2`" CarbonationType(2.5u"vols"; equivalence = nothing)
     @test conv(BitternessType, 40u"IBU", "IBUs") == 40
     @test conv(SpecificHeatType, 1u"cal/(g*K)", "J/(kg K)") ≈ 4184
     @test conv(SpecificHeatType, 1u"btu/(lb*Ra)", "J/(kg K)") ≈ 4186.8 rtol = 1e-5
