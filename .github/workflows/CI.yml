@@ -32,7 +32,8 @@ jobs:
             Pkg.activate("test110")
             Pkg.add([PackageSpec(url = "https://github.com/rmsrosa/JSONSchema2Types.jl",
                                  rev = "e23f21cb5333541cde52c2dd8302e5560e2cf22a"),
-                     PackageSpec(url = "https://github.com/JuliaBrewing/UnitfulBrewing.jl")])
+                     PackageSpec(url = "https://github.com/JuliaBrewing/UnitfulBrewing.jl",
+                                 rev = "v0.1.0")])
             Pkg.develop(path = ".")
             Pkg.add(["Accessors", "JSON", "Test", "Unitful"])'
           echo "TEST_PROJECT=test110" >> "$GITHUB_ENV"
