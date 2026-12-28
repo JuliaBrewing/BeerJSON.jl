@@ -1,0 +1,10 @@
+[deps]
+BeerJSON = "83d47a54-5cce-4e4c-8759-0d683d4236f2"
+WasmTarget = "9f3a1415-1112-405b-ae89-c61daf9872bd"
+
+[sources]
+BeerJSON = {path = ".."}
+WasmTarget = {rev = "main", url = "https://github.com/GroupTherapyOrg/WasmTarget.jl"}
+
+[compat]
+WasmTarget = "0.8.2"
