@@ -22,10 +22,7 @@ a probe does not compile or its result differs from native, except for the probe
 | `w1(pale_kg)` | a recipe with a mash, a boil, a fermentation and a tasting, indented as in a file |
 | `w2(pale_kg)` | the same, compact |
 | `w3(pale_kg)` | the length in bytes of `w1`'s text |
-| `w4(pale_kg)` | the recipe with its fermentables and hop, with extra properties; a known gap: the keyword constructors of the types with extra properties don't compile yet |
-
-The documents of `w1` to `w3` hold no struct with extra properties, but the writers of every
-type a document can hold are compiled with them.
+| `w4(pale_kg)` | the recipe with its fermentables and hop, and extra properties holding strings, numbers, booleans, null, arrays and objects |
 
 ## What keeps writing compilable
 

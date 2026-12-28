@@ -22,16 +22,15 @@ jobs:
         with:
           version: ${{ matrix.version }}
       - uses: julia-actions/cache@v2
-      # JSONSchema2Types and UnitfulBrewing are not registered: Julia 1.11 and later get
-      # them from the `[sources]` of `test/Project.toml`, which Julia 1.10 ignores
+      # UnitfulBrewing is not registered: Julia 1.11 and later get it from the `[sources]` of
+      # `test/Project.toml`, which Julia 1.10 ignores
       - name: Install the test environment (Julia 1.10)
         if: matrix.version == '1.10'
         run: |
           julia -e '
             using Pkg
             Pkg.activate("test110")
-            Pkg.add([PackageSpec(url = "https://github.com/rmsrosa/JSONSchema2Types.jl",
-                                 rev = "e23f21cb5333541cde52c2dd8302e5560e2cf22a"),
+            Pkg.add([PackageSpec(name = "JSONSchema2Types", version = "0.1.1"),
                      PackageSpec(url = "https://github.com/JuliaBrewing/UnitfulBrewing.jl",
                                  rev = "v0.2.0")])
             Pkg.develop(path = ".")
