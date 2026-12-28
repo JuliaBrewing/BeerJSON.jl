@@ -84,6 +84,47 @@ The validation can be skipped with `validate = false`, as in `tojson(bad; valida
 Reading is not validated, as it would slow it down: use `validate(readjson(BeerJSONParser, file))`
 for that.
 
+## WebAssembly
+
+Writing a document compiles to WebAssembly with
+[WasmTarget.jl](https://github.com/GroupTherapyOrg/WasmTarget.jl), so that brewing software
+running in the browser can save its documents as BeerJSON:
+
+```julia
+text = tojson(doc; pretty = true, validate = false)
+```
+
+The text is written without JSON.jl: the document is turned into a tree of a single concrete
+type by a writer generated for each struct (in `src/generated/json_writers.jl`, by
+`gen/generate.jl`), which reads its fields one by one, and the tree is written by a serializer
+of its own. It is the same text, byte for byte, that JSON.jl writes for `todict(doc)`, and
+`tojson` and `writejson` use it natively too.
+
+What stays native, and on JSON.jl:
+
+- reading (`readjson`, `fromjson`, `fromdict`), validation (`validate`, `violations`,
+  `isvalid`, and so the default `validate = true` of `tojson` and `writejson`), and `todict`;
+- numbers of other types than `Int64` and `Float64` (`BeerJSONParser{BigInt, BigFloat}`, ...),
+  whose text JSON.jl writes;
+- extra properties (the properties that the schema doesn't describe, kept in the field
+  `_extra` of some types) with values other than `nothing`, booleans, `Int64`, `Float64`,
+  strings, and `Vector{Any}` and `Dict{String, Any}` of those, such as the objects read by
+  JSON.jl;
+- `tojson` of values that are not generated structs, such as vectors of them.
+
+With WasmTarget.jl loaded, the extension `BeerJSONWasmTargetExt` turns these, on the path of
+`tojson`, into errors of the WebAssembly build (validation into "write with
+`validate = false`"); natively nothing changes.
+
+The keyword constructors of the 15 types with extra properties don't compile to WebAssembly
+yet, as they copy the extra properties through values of type `Any`: `FermentableAdditionType`,
+`HopAdditionType`, `CultureAdditionType`, `MiscellaneousAdditionType`, `WaterAdditionType`,
+`FermentableType`, `VarietyInformation`, `CultureInformation`, `MiscellaneousType`,
+`WaterBase`, `OilContentType`, `StyleType`, `RecipeStyleType`, `IBUEstimateType` and
+`EquipmentItemType`. The folder `wasm/` of the repository
+compiles documents written with `tojson`, runs them in Node and compares them with native
+Julia (see `wasm/README.md`).
+
 ## Formats
 
 Strings with a `format` in the schema, such as dates, are checked too. JSON Schema treats
