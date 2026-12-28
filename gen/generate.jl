@@ -6,7 +6,7 @@
 #
 # The generated code is committed, so that users of BeerJSON.jl don't need
 # JSONSchema2Types. Never edit it by hand: change the options here and regenerate.
-# `gen/Project.toml` pins the revision of JSONSchema2Types used.
+# `gen/Project.toml` pins the version of JSONSchema2Types used.
 
 using JSONSchema2Types
 

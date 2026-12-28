@@ -116,14 +116,11 @@ With WasmTarget.jl loaded, the extension `BeerJSONWasmTargetExt` turns these, on
 `tojson`, into errors of the WebAssembly build (validation into "write with
 `validate = false`"); natively nothing changes.
 
-The keyword constructors of the 15 types with extra properties don't compile to WebAssembly
-yet, as they copy the extra properties through values of type `Any`: `FermentableAdditionType`,
-`HopAdditionType`, `CultureAdditionType`, `MiscellaneousAdditionType`, `WaterAdditionType`,
-`FermentableType`, `VarietyInformation`, `CultureInformation`, `MiscellaneousType`,
-`WaterBase`, `OilContentType`, `StyleType`, `RecipeStyleType`, `IBUEstimateType` and
-`EquipmentItemType`. The folder `wasm/` of the repository
-compiles documents written with `tojson`, runs them in Node and compares them with native
-Julia (see `wasm/README.md`).
+Documents can be built in WebAssembly too, with the keyword constructors of the types given
+values of the types of their fields, such as `VolumeType{Int64, Float64}(unit =
+VolumeUnitType("l"), value = 20.0)`. The folder `wasm/` of the repository builds documents
+so, writes them with `tojson`, runs them in Node and compares them with native Julia (see
+`wasm/README.md`).
 
 ## Formats
 
