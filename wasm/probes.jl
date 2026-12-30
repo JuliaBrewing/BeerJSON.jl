@@ -1,9 +1,13 @@
-# Entry points that write BeerJSON documents, compiled to WebAssembly by run.jl. Each probe
-# takes numbers and returns a number, which run.jl compares with native Julia: a document is
-# built from the arguments, as brewing software builds one from its own values, written
-# with `tojson(doc; validate = false)`, and the probe returns the digest of the text.
+# Entry points that write and read BeerJSON documents, compiled to WebAssembly by run.jl.
+# Each probe returns a number, which run.jl compares with native Julia:
+#
+# - the writing probes (`w`) take numbers: a document is built from them, as brewing
+#   software builds one from its own values, written with `tojson(doc; validate = false)`,
+#   and the probe returns the digest of the text;
+# - the reading probes (`r`) take the text of a document, as a host that reads a file passes
+#   it, read it with `fromjsontext`, and return a number computed from the document.
 
-using BeerJSON
+using BeerJSON, WasmTarget
 
 const I, T = Int64, Float64
 
@@ -101,13 +105,22 @@ end
 
 # a digest of `s`, as a probe returns a number: its FNV-1a hash, in the 52 bits of the
 # significand of a Float64, so that the comparison with native is exact
-function digest(s::String)
-    h = 0xcbf29ce484222325
+digest(s::String) = _finish(_hash(0xcbf29ce484222325, s))
+
+function _hash(h::UInt64, s::String)
     for c in codeunits(s)
         h = (h ⊻ c) * 0x00000100000001b3
     end
-    return Float64(h & 0x000fffffffffffff)
+    return (h ⊻ 0xff) * 0x00000100000001b3     # (the end of the string)
 end
+function _hash(h::UInt64, x::Float64)
+    u = reinterpret(UInt64, x)
+    for k in 0:8:56
+        h = (h ⊻ ((u >> k) & 0xff)) * 0x00000100000001b3
+    end
+    return h
+end
+_finish(h::UInt64) = Float64(h & 0x000fffffffffffff)
 
 # the document written as in a file, and compact
 w1(pale_kg::Float64) = digest(tojson(build_document(pale_kg); pretty = true, validate = false))
@@ -117,11 +130,77 @@ w3(pale_kg::Float64) = Float64(ncodeunits(tojson(build_document(pale_kg); pretty
 # the recipe with its additions
 w4(pale_kg::Float64) = digest(tojson(build_document_with_additions(pale_kg); pretty = true, validate = false))
 
-# each probe: its name, function, argument types and arguments; a probe with `gap = true` is
-# known not to compile yet: it is compiled and reported, but does not fail the run
+# --- Reading ---
+
+const Doc = BeerJSONParser{I, T}
+
+# the number of recipes of the document
+r1(json::String) = Float64(_nrecipes(fromjsontext(BeerJSONParser, json)))
+_nrecipes(doc::Doc) = (r = doc.beerjson.recipes; r === nothing ? 0 : length(r))
+
+# a digest of the name of the first recipe and of the names and amounts of its ingredients
+r2(json::String) = _finish(_hash_recipe(0xcbf29ce484222325, fromjsontext(BeerJSONParser, json)))
+function _hash_recipe(h::UInt64, doc::Doc)
+    rs = doc.beerjson.recipes
+    (rs === nothing || isempty(rs)) && return h
+    r = first(rs)
+    h = _hash(h, r.name)
+    ing = r.ingredients
+    for f in ing.fermentable_additions
+        h = _hash_amount(_hash(h, f.name), f.amount)
+    end
+    hops = ing.hop_additions
+    if hops !== nothing
+        for a in hops
+            h = _hash_amount(_hash(h, a.name), a.amount)
+        end
+    end
+    cultures = ing.culture_additions
+    if cultures !== nothing
+        for a in cultures
+            h = _hash_amount(_hash(h, a.name), a.amount)
+        end
+    end
+    miscs = ing.miscellaneous_additions
+    if miscs !== nothing
+        for a in miscs
+            h = _hash_amount(_hash(h, a.name), a.amount)
+        end
+    end
+    return h
+end
+# (the amounts are one of a closed set of types)
+function _hash_amount(h::UInt64, a)
+    a isa VolumeType{I, T} && return _hash(_hash(h, a.unit.value), a.value)
+    a isa MassType{I, T} && return _hash(_hash(h, a.unit.value), a.value)
+    a isa UnitType{I, T} && return _hash(_hash(h, a.unit.value), a.value)
+    return h
+end
+
+# the document read and written back: the digest of its text
+r3(json::String) = digest(tojson(fromjsontext(BeerJSONParser, json); pretty = true, validate = false))
+
+# the entries compiled for the reading probes take a JavaScript string
+r1_js(json::WasmTarget.WasmExternRef) = r1(WasmTarget.from_js_string(json))
+r2_js(json::WasmTarget.WasmExternRef) = r2(WasmTarget.from_js_string(json))
+r3_js(json::WasmTarget.WasmExternRef) = r3(WasmTarget.from_js_string(json))
+
+# the texts of the samples of the repository, and of those with recipes
+const SAMPLES = joinpath(dirname(@__DIR__), "test", "samples")
+const SAMPLE_TEXTS = [read(joinpath(d, f), String) for d in readdir(SAMPLES; join = true)
+                      if isdir(d) for f in readdir(d) if endswith(f, ".json")]
+const RECIPE_TEXTS = [t for t in SAMPLE_TEXTS if occursin("\"recipes\"", t)]
+
+# each probe: its name, function, the entry compiled for it when it is not the function
+# itself (`js`), its argument types, and the arguments it is run with (one call each); a
+# probe with `gap = true` is known not to compile yet: it is compiled and reported, but does
+# not fail the run
 const PROBES = [
-    (name = "w1", f = w1, types = (Float64,), args = (4.5,), gap = false),
-    (name = "w2", f = w2, types = (Float64,), args = (4.5,), gap = false),
-    (name = "w3", f = w3, types = (Float64,), args = (3.7,), gap = false),
-    (name = "w4", f = w4, types = (Float64,), args = (4.5,), gap = false),
+    (name = "w1", f = w1, js = nothing, types = (Float64,), args = [(4.5,), (3.7,)], gap = false),
+    (name = "w2", f = w2, js = nothing, types = (Float64,), args = [(4.5,)], gap = false),
+    (name = "w3", f = w3, js = nothing, types = (Float64,), args = [(3.7,)], gap = false),
+    (name = "w4", f = w4, js = nothing, types = (Float64,), args = [(4.5,)], gap = false),
+    (name = "r1", f = r1, js = r1_js, types = (String,), args = [(t,) for t in RECIPE_TEXTS], gap = false),
+    (name = "r2", f = r2, js = r2_js, types = (String,), args = [(t,) for t in RECIPE_TEXTS], gap = false),
+    (name = "r3", f = r3, js = r3_js, types = (String,), args = [(t,) for t in SAMPLE_TEXTS], gap = false),
 ]

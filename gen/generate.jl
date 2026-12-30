@@ -13,14 +13,16 @@ using JSONSchema2Types
 const ROOT = dirname(@__DIR__)
 
 Base.include(@__MODULE__, joinpath(@__DIR__, "json_writers.jl"))
+Base.include(@__MODULE__, joinpath(@__DIR__, "json_readers.jl"))
 
 """
     generate_beerjson(output = joinpath(ROOT, "src", "generated"))
 
 Generate the module `BeerJSONTypes` into the directory `output`, one file per schema file,
-with the checks of the schema in the separate file `validation.jl`, and the writers of its
-structs as JSON values in `json_writers.jl` (see `gen/json_writers.jl`), which `BeerJSON.jl`
-includes. Returns the path of the main file of the module.
+with the checks of the schema in the separate file `validation.jl`, and the writers and
+readers of its structs as JSON values in `json_writers.jl` and `json_readers.jl` (see
+`gen/json_writers.jl` and `gen/json_readers.jl`), which `BeerJSON.jl` includes. Returns the
+path of the main file of the module.
 """
 function generate_beerjson(output = joinpath(ROOT, "src", "generated"))
     isdir(output) && rm(output; recursive = true)
@@ -33,6 +35,7 @@ function generate_beerjson(output = joinpath(ROOT, "src", "generated"))
         split = true,
         validation = :separate)
     generate_json_writers(output)
+    generate_json_readers(output)
     return main
 end
 

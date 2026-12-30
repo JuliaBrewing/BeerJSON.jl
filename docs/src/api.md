@@ -9,6 +9,7 @@ BeerJSON
 ```@docs
 readjson
 fromjson
+fromjsontext
 writejson
 tojson
 fromdict

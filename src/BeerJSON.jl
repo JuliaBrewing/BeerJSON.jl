@@ -26,9 +26,14 @@ for name in names(BeerJSONTypes)
     @eval export $name
 end
 
-# writing as JSON text without JSON.jl, by the writers generated for each struct
+# writing and reading JSON text without JSON.jl, by the writers and readers generated for
+# each struct
 include("json.jl")
 include(joinpath("generated", "json_writers.jl"))
+include("json_read.jl")
+include(joinpath("generated", "json_readers.jl"))
+
+export fromjsontext
 
 include("show.jl")
 include("unitful_api.jl")
