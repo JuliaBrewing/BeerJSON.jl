@@ -62,8 +62,9 @@ ERROR: SchemaValidationError: 1 value does not conform to the schema: ...
 The constructors only convert values to the types of their fields; the checks of the schema
 are done by `validate`, `violations` and `isvalid`, and before writing. Every sample document
 of BeerJSON 1.0.1 is read and written back without changes. `BeerJSONParser{BigInt, BigFloat}`
-reads numbers with full precision. Accessors.jl's `@set` works too. Writing a document with
-`tojson(doc; validate = false)` compiles to WebAssembly with
+reads numbers with full precision. Accessors.jl's `@set` works too. Reading a document from text
+with `fromjsontext(BeerJSONParser, text)`, and writing one with
+`tojson(doc; validate = false)`, compile to WebAssembly with
 [WasmTarget.jl](https://github.com/GroupTherapyOrg/WasmTarget.jl), for brewing software
 that runs in the browser.
 

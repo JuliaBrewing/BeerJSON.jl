@@ -86,13 +86,26 @@ for that.
 
 ## WebAssembly
 
-Writing a document compiles to WebAssembly with
+Reading a document from text and writing one compile to WebAssembly with
 [WasmTarget.jl](https://github.com/GroupTherapyOrg/WasmTarget.jl), so that brewing software
-running in the browser can save its documents as BeerJSON:
+running in the browser can open and save BeerJSON files, given and taken as text by the page:
 
 ```julia
+doc = fromjsontext(BeerJSONParser, text)
 text = tojson(doc; pretty = true, validate = false)
 ```
+
+`fromjsontext` reads the document that `fromjson` reads, with the numeric types `Int64` and
+`Float64` (`BeerJSONParser{Int64, Float64}`), without JSON.jl: the text is parsed into a tree
+of a single concrete type (numbers as JSON.jl parses them, with Parsers.jl), and the tree is
+read by a reader generated for each struct (in `src/generated/json_readers.jl`, by
+`gen/generate.jl`, from the same description of the structs as `fromdict`), which reads the
+properties one by one into the types of the fields. It follows the rules of `fromjson`:
+required and unknown properties, numbers converted to the types of the fields, the option of
+a union chosen in the same order, extra properties kept as `JSON.Object`s (in the order of
+the text), and the values of enumerations not checked until validation. The messages of its
+errors say the same, without the values that don't fit. Natively, it gives the same document
+as `fromjson`, which is still the way to read with other numeric types.
 
 The text is written without JSON.jl: the document is turned into a tree of a single concrete
 type by a writer generated for each struct (in `src/generated/json_writers.jl`, by
@@ -102,14 +115,15 @@ of its own. It is the same text, byte for byte, that JSON.jl writes for `todict(
 
 What stays native, and on JSON.jl:
 
-- reading (`readjson`, `fromjson`, `fromdict`), validation (`validate`, `violations`,
+- reading with `readjson`, `fromjson` and `fromdict` (`fromjsontext` reads in WebAssembly),
+  validation (`validate`, `violations`,
   `isvalid`, and so the default `validate = true` of `tojson` and `writejson`), and `todict`;
 - numbers of other types than `Int64` and `Float64` (`BeerJSONParser{BigInt, BigFloat}`, ...),
   whose text JSON.jl writes;
 - extra properties (the properties that the schema doesn't describe, kept in the field
   `_extra` of some types) with values other than `nothing`, booleans, `Int64`, `Float64`,
-  strings, and `Vector{Any}` and `Dict{String, Any}` of those, such as the objects read by
-  JSON.jl;
+  strings, and `Vector{Any}`, `Dict{String, Any}` and `JSON.Object{String, Any}` of those
+  (which are the values read from text);
 - `tojson` of values that are not generated structs, such as vectors of them.
 
 With WasmTarget.jl loaded, the extension `BeerJSONWasmTargetExt` turns these, on the path of
@@ -119,8 +133,8 @@ With WasmTarget.jl loaded, the extension `BeerJSONWasmTargetExt` turns these, on
 Documents can be built in WebAssembly too, with the keyword constructors of the types given
 values of the types of their fields, such as `VolumeType{Int64, Float64}(unit =
 VolumeUnitType("l"), value = 20.0)`. The folder `wasm/` of the repository builds documents
-so, writes them with `tojson`, runs them in Node and compares them with native Julia (see
-`wasm/README.md`).
+so and writes them with `tojson`, reads the sample documents with `fromjsontext`, runs them
+in Node and compares them with native Julia (see `wasm/README.md`).
 
 ## Formats
 

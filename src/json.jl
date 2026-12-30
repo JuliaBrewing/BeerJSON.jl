@@ -77,8 +77,8 @@ _jnumbertext(x::Real) = _jtext(JSON.json(BeerJSONTypes._jsto(x)))
 
 # A value whose type is only known when the document is written: an extra property, or a
 # value nested in one. `@_jfree v` is its `JSONValue`: the plain JSON values are tested one
-# concrete type at a time, and the others (the objects read by JSON.jl, other numbers,
-# generated structs...) go to `_jfree_other`. It is a macro, so that the tests are written
+# concrete type at a time, and the others (other numbers, generated structs...) go to
+# `_jfree_other`. It is a macro, so that the tests are written
 # where the value is read and no function is called with an argument of an abstract type,
 # which WebAssembly can't compile (an inlined function would not do: it is recursive).
 macro _jfree(x)
@@ -91,6 +91,7 @@ macro _jfree(x)
         v isa String ? _jstring(v) :
         v isa Vector{Any} ? _jfree_array(v) :
         v isa Dict{String, Any} ? _jfree_object(v) :
+        v isa JSON.Object{String, Any} ? _jfree_object(v) :
         _jfree_other(v)
     end
 end
@@ -123,7 +124,9 @@ function _jfree_array(a::Vector{Any})
     return _jarray(out)
 end
 
-function _jfree_object(d::Dict{String, Any})
+# (the objects read from text, by `fromjson` and `fromjsontext`, are `JSON.Object`s, in the
+# order of the text)
+function _jfree_object(d::Union{Dict{String, Any}, JSON.Object{String, Any}})
     o = Pair{String, JSONValue}[]
     for (k, x) in d
         _jset!(o, k, @_jfree x)

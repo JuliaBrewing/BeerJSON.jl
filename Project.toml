@@ -5,6 +5,7 @@ version = "0.0.3"
 
 [deps]
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
+Parsers = "69de0a69-1ddd-5017-9359-2bf0b02dc9f0"
 
 [weakdeps]
 Unitful = "1986cc42-f94f-5a68-af5c-568840ba703d"
@@ -17,6 +18,7 @@ BeerJSONWasmTargetExt = "WasmTarget"
 
 [compat]
 JSON = "1"
+Parsers = "3"
 Unitful = "1.19"
 UnitfulBrewing = "0.2"
 WasmTarget = "0.8"

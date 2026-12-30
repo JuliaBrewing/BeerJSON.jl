@@ -13,8 +13,8 @@ WasmTarget.@wasm_overlay function BeerJSON._validate_before_writing(x)
 end
 
 # the values of the extra properties that are not plain JSON values (`nothing`, booleans,
-# `Int64`, `Float64`, strings, `Vector{Any}` and `Dict{String, Any}` of those), which go
-# through JSON.jl natively
+# `Int64`, `Float64`, strings, and `Vector{Any}`, `Dict{String, Any}` and
+# `JSON.Object{String, Any}` of those), which go through JSON.jl natively
 WasmTarget.@wasm_overlay function BeerJSON._jfree_other(v)
     @inline
     throw(ArgumentError("the WebAssembly build of BeerJSON.jl writes extra properties with plain JSON values only"))

@@ -63,10 +63,10 @@ function _walk(f, ex)
     return nothing
 end
 
-# the structs of a file, with their fields (name => type expression), and the metadata of
-# the structs
+# the structs of a file, with their fields (name => type expression, in the order of the
+# struct), and the metadata of the structs
 function _structs_and_specs(path)
-    structs = Pair{Symbol, Dict{Symbol, Any}}[]
+    structs = Pair{Symbol, Vector{Pair{Symbol, Any}}}[]
     specs = Dict{Symbol, Any}()
     for ex in Meta.parseall(read(path, String)).args
         ex = _undoc(ex)
@@ -74,9 +74,9 @@ function _structs_and_specs(path)
         if ex.head == :struct
             name, super = _struct_head(ex.args[2])
             super == :AbstractSchemaObject || continue
-            fields = Dict{Symbol, Any}()
+            fields = Pair{Symbol, Any}[]
             for f in ex.args[3].args
-                f isa Expr && f.head == :(::) && length(f.args) == 2 && (fields[f.args[1]] = f.args[2])
+                f isa Expr && f.head == :(::) && length(f.args) == 2 && push!(fields, f.args[1] => f.args[2])
             end
             push!(structs, name => fields)
         elseif ex.head == :const && ex.args[1] isa Expr && ex.args[1].head == :(=)
@@ -121,6 +121,7 @@ end
 
 # the method of `_jvalue` for the struct `name`
 function _writer(name, fields, spec)
+    fields = Dict(fields)
     lines = String["function _jvalue(x::$name)", "    o = Pair{String, JSONValue}[]"]
     for f in spec.fields
         fname, key = f[:name], f[:key]
