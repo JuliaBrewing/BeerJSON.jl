@@ -1,6 +1,7 @@
 # BeerJSON.jl
 
-[![Docs](https://img.shields.io/badge/docs-dev-blue.svg)](https://juliabrewing.github.io/BeerJSON.jl/dev/)
+[![Stable](https://img.shields.io/badge/docs-stable-blue.svg)](https://juliabrewing.github.io/BeerJSON.jl/stable/)
+[![Dev](https://img.shields.io/badge/docs-dev-blue.svg)](https://juliabrewing.github.io/BeerJSON.jl/dev/)
 [![CI](https://github.com/JuliaBrewing/BeerJSON.jl/actions/workflows/CI.yml/badge.svg)](https://github.com/JuliaBrewing/BeerJSON.jl/actions/workflows/CI.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 ![GitHub repo size](https://img.shields.io/github/repo-size/JuliaBrewing/BeerJSON.jl)
