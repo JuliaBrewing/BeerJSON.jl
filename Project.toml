@@ -1,7 +1,7 @@
 name = "BeerJSON"
 uuid = "83d47a54-5cce-4e4c-8759-0d683d4236f2"
-authors = ["Ricardo Rosa <rmsrosa@gmail.com>"]
 version = "0.0.4"
+authors = ["Ricardo Rosa <rmsrosa@gmail.com>"]
 
 [deps]
 JSON = "682c06a0-de6a-54ab-a142-c8b1cf79cde6"
@@ -21,5 +21,5 @@ JSON = "1"
 Parsers = "3"
 Unitful = "1.19"
 UnitfulBrewing = "0.2"
-WasmTarget = "0.8"
+WasmTarget = "0.8, 0.9"
 julia = "1.10"
